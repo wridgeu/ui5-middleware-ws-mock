@@ -1870,6 +1870,23 @@ describe("ws-mock middleware: unclaimed upgrades, lifecycle and config boundary"
 		expect(await statusOf(ws)).toBe(404);
 	});
 
+	it("destroys a non-writable socket instead of calling end() on an unclaimed upgrade", async () => {
+		const args = buildFactoryArgs("test/fixtures/handlers/echo.ts", "/ws/echo");
+		await wsMock(args);
+		fireHook(serverHandle.server);
+
+		const socket = {
+			writable: false,
+			destroy: vi.fn(),
+			end: vi.fn(),
+			on: vi.fn(),
+			once: vi.fn(),
+		};
+		serverHandle.server.emit("upgrade", { url: "/ws/unclaimed" }, socket, Buffer.alloc(0));
+		expect(socket.destroy).toHaveBeenCalledTimes(1);
+		expect(socket.end).not.toHaveBeenCalled();
+	});
+
 	it("stays silent on an unclaimed upgrade when another upgrade listener exists", async () => {
 		const args = buildFactoryArgs("test/fixtures/handlers/echo.ts", "/ws/echo");
 		await wsMock(args);
