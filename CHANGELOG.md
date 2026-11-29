@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/wridgeu/ui5-middleware-ws-mock/compare/v0.7.0...v0.7.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* guard socket.writable in upgrade reject and tidy release workflow ([#39](https://github.com/wridgeu/ui5-middleware-ws-mock/issues/39)) ([363ae70](https://github.com/wridgeu/ui5-middleware-ws-mock/commit/363ae701fdad7844e45b1576a5655aec336063b5))
+
 ## [0.7.0](https://github.com/wridgeu/ui5-middleware-ws-mock/compare/v0.6.0...v0.7.0) (2026-11-24)
 
 
