@@ -183,7 +183,7 @@ async function loadHandler(handlerRoot: string, route: WebSocketRoute): Promise<
 	const absolutePath = resolve(handlerRoot, route.handler);
 
 	// Parse and compile the mount path once at startup. An invalid pattern (e.g.
-	// legacy `:opt?` syntax that v8+ rejects) makes `parsePattern` throw; capture
+	// legacy `:opt?` syntax that v9 rejects) makes `parsePattern` throw; capture
 	// it so the route is disabled with a startup error instead of crashing
 	// `ui5 serve`. The matcher is compiled from the same `TokenData`, and the
 	// tokens are kept for the startup pattern-shape diagnostics, so the pattern
@@ -690,13 +690,17 @@ export default async function wsMock({
 			// instead of hanging; with other listeners (livereload, ...) stay silent.
 			const reject = (): void => {
 				if (server.listenerCount("upgrade") === 1) {
-					// Node leaves a handed-over socket without an 'error' listener; a client
-					// reset mid-write would otherwise be an uncaught exception.
-					socket.on("error", () => socket.destroy());
-					socket.once("finish", () => socket.destroy());
-					socket.end(
-						"HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
-					);
+					if (socket.writable) {
+						// Node leaves a handed-over socket without an 'error' listener; a client
+						// reset mid-write would otherwise be an uncaught exception.
+						socket.on("error", () => socket.destroy());
+						socket.once("finish", () => socket.destroy());
+						socket.end(
+							"HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
+						);
+					} else {
+						socket.destroy();
+					}
 				}
 			};
 			let pathname: string;
