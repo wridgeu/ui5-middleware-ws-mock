@@ -86,7 +86,7 @@ Connect from the browser using plain `WebSocket` or UI5's `SapPcpWebSocket` — 
 // Plain WebSocket -> ctx.mode === "plain"
 const ws = new WebSocket(`ws://${location.host}/ws/echo`);
 
-// SAP PCP v1.0 -> ctx.mode === "pcp"
+// SAP PCP v1.0 (sap/ui/core/ws/SapPcpWebSocket) -> ctx.mode === "pcp"
 const pcp = new SapPcpWebSocket("/ws/echo", SapPcpWebSocket.SUPPORTED_PROTOCOLS.v10);
 ```
 
@@ -190,7 +190,7 @@ See **[Handlers, PCP Wire Layer & Recipes](docs/handlers-and-pcp.md)** for mode 
 
 | `ui5-middleware-ws-mock` | UI5 Tooling `specVersion` | `@ui5/cli` | Node.js |
 | ------------------------ | ------------------------- | ---------- | ------- |
-| `0.7.x`                  | `4.0`                     | `≥ 4.0.0`  | `≥ 24`  |
+| `≥ 0.7.0`                | `4.0`                     | `≥ 4.0.0`  | `≥ 24`  |
 
 > [!NOTE]
 > Pre-1.0, public types and configuration shape may change in minor releases (`0.x.0`). Under npm semver, `^0.7.0` and `~0.7.0` resolve to the same range (`>=0.7.0 <0.8.0`). TypeScript is optional for consumers; this package is built with TypeScript `~7.0` and ships standard `.d.ts` declarations.

@@ -112,8 +112,8 @@ import {
 | `SUBPROTOCOL`        | `"v10.pcp.sap.com"`                   | WebSocket subprotocol identifier for PCP v1.0.                                                                    |
 | `encode(options?)`   | `(options?: EncodeOptions) => string` | Encodes a PCP wire string (`pcp-action`, `pcp-body-type`, custom fields, `\n\n`, body). Throws on empty key `""`. |
 | `decode(text)`       | `(text: string) => DecodeResult`      | Parses a PCP wire string into `{ fields, body }`. Missing `\n\n` returns `{ fields: {}, body: text }`.            |
-| `pcpEscape(value)`   | `(value: string) => string`           | Escapes `\`, `:`, and `\n` to `\\`, `\:`, and `\n`.                                                               |
-| `pcpUnescape(value)` | `(value: string) => string`           | Single-pass unescape of `\\`, `\:`, and `\n`.                                                                     |
+| `pcpEscape(value)`   | `(value: string) => string`           | Escapes `\`, `:`, and LF (newline) to `\\`, `\:`, and `\n`.                                                       |
+| `pcpUnescape(value)` | `(value: string) => string`           | Single-pass unescape of `\\`, `\:`, and `\n` (to LF).                                                             |
 
 `EncodeOptions` fields:
 
@@ -198,12 +198,14 @@ export default handler;
 - **Backpressure:** The middleware does not throttle outbound frames. For periodic push or fan-out handlers, check `ctx.ws.bufferedAmount` and skip ticks when a slow client falls behind:
 
     ```typescript
-    onConnect: (ctx) => {
-    	const timer = setInterval(() => {
-    		if (ctx.ws.bufferedAmount > 1_000_000) return; // ~1 MiB unsent
-    		ctx.send(`tick at ${Date.now()}`);
-    	}, 100);
-    	ctx.ws.on("close", () => clearInterval(timer));
+    const handler: WebSocketHandler = {
+    	onConnect: (ctx) => {
+    		const timer = setInterval(() => {
+    			if (ctx.ws.bufferedAmount > 1_000_000) return; // ~1 MiB unsent
+    			ctx.send(`tick at ${Date.now()}`);
+    		}, 100);
+    		ctx.ws.on("close", () => clearInterval(timer));
+    	},
     };
     ```
 
