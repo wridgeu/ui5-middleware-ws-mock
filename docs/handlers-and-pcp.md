@@ -1,5 +1,7 @@
 # Handlers, PCP Wire Layer & Recipes
 
+← [Back to README](../README.md)
+
 This guide covers subprotocol negotiation, the standalone PCP v1.0 codec API, mode narrowing, backpressure, and common handler patterns (including SAP APC / AMC mocking).
 
 - [Wire layer: Plain WebSocket vs. SAP PCP v1.0](#wire-layer-plain-websocket-vs-sap-pcp-v10)
@@ -37,7 +39,10 @@ Negotiation is **per connection**, not per route. The same `mountPath` can serve
 The middleware configures `WebSocketServer` with:
 
 ```typescript
-handleProtocols: (protocols) => (protocols.has("v10.pcp.sap.com") ? "v10.pcp.sap.com" : false);
+new WebSocketServer({
+	noServer: true,
+	handleProtocols: (protocols) => (protocols.has("v10.pcp.sap.com") ? "v10.pcp.sap.com" : false),
+});
 ```
 
 - Client offers `v10.pcp.sap.com` → server echoes it → `ctx.mode === "pcp"`.
@@ -198,6 +203,8 @@ export default handler;
 - **Backpressure:** The middleware does not throttle outbound frames. For periodic push or fan-out handlers, check `ctx.ws.bufferedAmount` and skip ticks when a slow client falls behind:
 
     ```typescript
+    import type { WebSocketHandler } from "ui5-middleware-ws-mock";
+
     const handler: WebSocketHandler = {
     	onConnect: (ctx) => {
     		const timer = setInterval(() => {
@@ -207,6 +214,8 @@ export default handler;
     		ctx.ws.on("close", () => clearInterval(timer));
     	},
     };
+
+    export default handler;
     ```
 
 - **`maxPayload` default:** Inbound frames larger than `ws`'s default 100 MiB ceiling are rejected at the WebSocket layer with close code `1009` (`Message Too Big`) before reaching `onMessage`.

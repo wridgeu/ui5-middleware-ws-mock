@@ -1,5 +1,7 @@
 # Architecture, Error Handling & Limitations
 
+← [Back to README](../README.md)
+
 This guide documents every failure policy, how the middleware hooks `ui5 serve`'s HTTP server under the hood, coexistence guarantees, and known limitations.
 
 - [Error handling matrix](#error-handling-matrix)

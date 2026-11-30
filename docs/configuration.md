@@ -1,5 +1,7 @@
 # Configuration & Routing
 
+← [Back to README](../README.md)
+
 This guide covers all `ui5.yaml` configuration options, handler path resolution (`rootPath`), and parametrized `mountPath` matching.
 
 - [Configuration options](#configuration-options)

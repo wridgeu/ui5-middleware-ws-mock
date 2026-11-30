@@ -1,5 +1,7 @@
 # Troubleshooting
 
+← [Back to README](../README.md)
+
 Quick answers to common setup, routing, protocol, and TypeScript issues.
 
 - [A handler edit didn't take effect](#a-handler-edit-didnt-take-effect)
