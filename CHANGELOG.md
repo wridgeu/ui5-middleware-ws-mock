@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2](https://github.com/wridgeu/ui5-middleware-ws-mock/compare/v0.7.1...v0.7.2) (2026-11-30)
+
+
+### Miscellaneous
+
+* trigger 0.7.2 release for updated npm README ([#42](https://github.com/wridgeu/ui5-middleware-ws-mock/issues/42)) ([8f53911](https://github.com/wridgeu/ui5-middleware-ws-mock/commit/8f539112a137562a3dfbdd1ece38e75712f9bbce))
+
 ## [0.7.1](https://github.com/wridgeu/ui5-middleware-ws-mock/compare/v0.7.0...v0.7.1) (2026-11-29)
 
 
