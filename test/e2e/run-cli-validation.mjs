@@ -17,10 +17,11 @@
 //   KEEP_TMP=1       leave the temp app in place for inspection
 
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { WebSocket } from "ws";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -71,6 +72,12 @@ function packMiddleware(dir) {
 	return join(dir, filename);
 }
 
+async function loadProjectGraph(cwd) {
+	const requireFromApp = createRequire(join(cwd, "package.json"));
+	const graphEntry = requireFromApp.resolve("@ui5/project/graph");
+	const { graphFromPackageDependencies } = await import(pathToFileURL(graphEntry).href);
+	return graphFromPackageDependencies({ cwd });
+}
 function runUi5(cwd, args) {
 	const ui5Bin = join(cwd, "node_modules", "@ui5", "cli", "bin", "ui5.cjs");
 	const res = spawnSync(process.execPath, [ui5Bin, ...args], { cwd, encoding: "utf8" });
@@ -248,17 +255,24 @@ async function main() {
 		).version;
 		console.log(`[cli-validation] resolved @ui5/cli to ${installed}`);
 
-		await attempt("ui5 tree extension discovery", () => {
-			const tree = runUi5(app, ["tree"]);
-			const discovered =
-				/Extensions\s*\(\d+\)/.test(tree.stdout) &&
-				/ui5-middleware-ws-mock\s*\([^)]*server-middleware\)/.test(tree.stdout);
+		await attempt("@ui5/project native extension discovery", async () => {
+			const graph = await loadProjectGraph(app);
+			const ext = graph.getExtension("ui5-middleware-ws-mock");
+			const asProject = graph.getProject("ui5-middleware-ws-mock");
+			const mwFn = ext ? await ext.getMiddleware() : null;
+			const ok =
+				ext?.getKind() === "extension" &&
+				ext?.getType() === "server-middleware" &&
+				ext?.getSpecVersion().toString() === "4.0" &&
+				ext?.getName() === "ui5-middleware-ws-mock" &&
+				asProject === undefined &&
+				typeof mwFn === "function";
 			check(
-				"ui5 tree extension discovery",
-				discovered,
-				discovered
-					? "server-middleware extension found"
-					: `missing in ui5 tree output:\n${tree.stdout}`,
+				"@ui5/project native extension discovery",
+				ok,
+				ok
+					? `kind=${ext.getKind()} type=${ext.getType()} specVersion=${ext.getSpecVersion()} middleware=function`
+					: `ext=${ext?.getName() ?? "none"} kind=${ext?.getKind()} type=${ext?.getType()} project=${asProject?.getName() ?? "none"}`,
 			);
 		});
 
@@ -279,6 +293,34 @@ async function main() {
 		} finally {
 			stopServer(child);
 		}
+
+		// Discriminating negative check: replacing ui5.yaml with comment-only text
+		// containing the same tokens must NOT be discovered by @ui5/project.
+		await attempt("negative control: commented-out ui5.yaml rejected", async () => {
+			const installedYaml = join(app, "node_modules", "ui5-middleware-ws-mock", "ui5.yaml");
+			writeFileSync(
+				installedYaml,
+				[
+					'# specVersion: "4.0"',
+					"# metadata:",
+					"#   name: ui5-middleware-ws-mock",
+					"# kind: extension",
+					"# type: server-middleware",
+					"# middleware:",
+					"#   path: dist/middleware.js",
+					"",
+				].join("\n"),
+			);
+			const graph = await loadProjectGraph(app);
+			const ext = graph.getExtension("ui5-middleware-ws-mock");
+			check(
+				"negative control: commented-out ui5.yaml rejected",
+				ext === undefined,
+				ext === undefined
+					? "@ui5/project ignored commented-out extension metadata"
+					: `unexpectedly discovered extension ${ext.getName()}`,
+			);
+		});
 	} finally {
 		if (KEEP_TMP) {
 			console.log(`[cli-validation] KEEP_TMP set; left temp app at ${app}`);

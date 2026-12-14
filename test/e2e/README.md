@@ -11,8 +11,10 @@ here prove the published npm package end-to-end against real consumers:
 1. builds and packs the middleware from the repo root,
 2. copies the [`app/`](app) fixture to a temp directory and installs
    `@ui5/cli` plus the packed tarball into the copy,
-3. asserts `ui5 tree` discovers `ui5-middleware-ws-mock` as a `server-middleware`
-   extension and `ui5 build` succeeds on the consuming app,
+3. asserts `@ui5/project/graph` natively discovers `ui5-middleware-ws-mock` as a
+   `server-middleware` extension (not a UI5 project), loads its middleware
+   factory, and rejects a commented-out `ui5.yaml` negative control; also verifies
+   `ui5 build` succeeds on the consuming app,
 4. boots `ui5 serve` against it, and
 5. verifies HTTP pass-through (`GET /index.html`) plus real WebSocket exchanges
    for plain-mode echo, a parametrized route (`ctx.params`), and SAP PCP v1.0

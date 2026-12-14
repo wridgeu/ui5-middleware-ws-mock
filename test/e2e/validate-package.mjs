@@ -190,16 +190,19 @@ function auditSourceMaps(installedPkgDir) {
 	const distDir = join(installedPkgDir, "dist");
 	const distFiles = listFilesRecursive(distDir);
 
-	// Every shipped .d.ts and .js must reference its sibling .map file.
+	// Every shipped .d.ts and .js must end with its sibling //# sourceMappingURL directive.
 	for (const rel of distFiles) {
 		if (!rel.endsWith(".d.ts") && !rel.endsWith(".js")) continue;
 		const full = join(distDir, rel);
-		const content = readFileSync(full, "utf8");
+		const lines = readFileSync(full, "utf8").trimEnd().split(/\r?\n/);
+		const lastLine = lines.at(-1) ?? "";
 		const expectedRef = `//# sourceMappingURL=${rel.split("/").pop()}.map`;
-		if (!content.includes(expectedRef)) {
-			errors.push(`dist/${rel}: missing "${expectedRef}"`);
+		if (lastLine !== expectedRef) {
+			errors.push(
+				`dist/${rel}: expected trailing "${expectedRef}", got ${JSON.stringify(lastLine)}`,
+			);
 		}
-		if (!existsSync(`${full}.map`)) {
+		if (!statSync(`${full}.map`, { throwIfNoEntry: false })?.isFile()) {
 			errors.push(`dist/${rel}: sibling map file missing`);
 		}
 	}
@@ -572,24 +575,23 @@ async function main() {
 			isInside(consumerDir, installedPkgDir) && !isInside(repoRootReal, installedPkgDir);
 		check("isolated tarball installation", isolatedFromRepo, `installed at ${installedPkgDir}`);
 
-		// 4. Verify ui5.yaml extension discovery contract + package.json entry points
-		const ui5Yaml = readFileSync(join(installedPkgDir, "ui5.yaml"), "utf8");
-		const mwPathMatch = ui5Yaml.match(/^\s*path:\s*(.+)$/m);
-		const mwRelPath = mwPathMatch ? mwPathMatch[1].trim() : "";
-		const mwFullPath = join(installedPkgDir, mwRelPath);
+		// 4. Verify root ui5.yaml & middleware entry point + package.json exports
+		// Full YAML + schema validation is exercised natively via @ui5/project/graph
+		// in test/e2e/run-cli-validation.mjs; here we assert the installed ui5.yaml
+		// matches the repo root byte-for-byte, dist/middleware.js exists, and no
+		// inapplicable .ui5/build-manifest.json is shipped.
+		const repoUi5Yaml = readFileSync(join(REPO_ROOT, "ui5.yaml"));
+		const installedUi5Yaml = readFileSync(join(installedPkgDir, "ui5.yaml"));
+		const mwFullPath = join(installedPkgDir, "dist", "middleware.js");
 		const pkgJson = JSON.parse(readFileSync(join(installedPkgDir, "package.json"), "utf8"));
 		const ui5YamlOk =
-			/specVersion:\s*"4\.0"/.test(ui5Yaml) &&
-			/kind:\s*extension/.test(ui5Yaml) &&
-			/type:\s*server-middleware/.test(ui5Yaml) &&
-			/name:\s*ui5-middleware-ws-mock/.test(ui5Yaml) &&
-			mwRelPath === "dist/middleware.js" &&
-			existsSync(mwFullPath) &&
+			installedUi5Yaml.equals(repoUi5Yaml) &&
+			statSync(mwFullPath, { throwIfNoEntry: false })?.isFile() &&
 			!existsSync(join(installedPkgDir, ".ui5", "build-manifest.json"));
 		check(
-			"root ui5.yaml extension contract",
+			"root ui5.yaml & middleware entry point",
 			ui5YamlOk,
-			`middleware.path=${mwRelPath} exists=${existsSync(mwFullPath)}`,
+			`ui5.yaml matches repo root; dist/middleware.js exists=${existsSync(mwFullPath)}`,
 		);
 
 		const entryPointsOk =
