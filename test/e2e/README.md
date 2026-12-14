@@ -42,21 +42,24 @@ it locally against another release with
 ## 2. Consumer package & source-navigation validation (`validate-package.mjs`)
 
 [`validate-package.mjs`](validate-package.mjs) runs in CI (Ubuntu + Windows) and
-before publishing to verify the packed npm artifact without workspace aliases:
+in a read-only pre-publish validation job to verify the packed npm artifact
+without workspace aliases:
 
-1. runs `npm run clean` and fresh `npm pack` (exercising `prepack` clean build
-   and verifying stale `dist/` files are removed),
+1. clears `dist/` (preserving `coverage/`) and runs fresh `npm pack` (exercising
+   `prepack` clean build and verifying stale `dist/` files are removed),
 2. asserts exact tarball contents (including `ui5.yaml`, `dist/*`, `src/*`, and
    no inapplicable `.ui5/build-manifest.json`),
 3. unpacks the tarball and independently repacks it without `tsconfig.json` or
-   `.git`, asserting identical file contents,
+   `.git`, asserting byte-for-byte identical file contents via SHA-256 digests,
 4. installs the tarball into an isolated temp consumer directory,
-5. verifies `ui5.yaml` extension metadata, `package.json` entry points / exports
-   (including `./package.json`), and runtime ESM imports,
-6. audits every shipped `.d.ts.map` and `.js.map` for portable relative POSIX
-   paths resolving inside the installed package,
-7. compiles isolated TypeScript consumers (`NodeNext`, `Bundler`, and CommonJS
-   with `resolution-mode: "import"`),
+5. verifies root `ui5.yaml` parity with the repo, `dist/middleware.js` presence,
+   `package.json` entry points / exports (including `./package.json`), and
+   runtime ESM imports,
+6. audits every shipped `.d.ts`/`.js` trailing `//# sourceMappingURL=` directive
+   and every `.d.ts.map`/`.js.map` for portable relative POSIX paths resolving to
+   real files inside the installed package,
+7. compiles isolated TypeScript consumers (`NodeNext` with `skipLibCheck: false`,
+   `Bundler`, and CommonJS with `resolution-mode: "import"`),
 8. exercises TypeScript's real Language Server (`tsc --lsp -stdio`) Go to
    Definition from consumer use sites and asserts exact original `src/*.ts`
    files and declaration lines, and

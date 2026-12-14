@@ -3,17 +3,19 @@
 // Proves the published npm artifact works end-to-end for UI5 and TypeScript
 // consumers without relying on workspace aliases or repository paths:
 //
-//   1. Clean build + fresh `npm pack` (including `prepack` after `npm run clean`).
+//   1. Clean `dist/` (preserving `coverage/`) + fresh `npm pack` (exercising
+//      `prepack` and verifying stale `dist/` files are wiped).
 //   2. Exact tarball contents (no missing `dist/` or `src/`, no stray files, no
 //      inapplicable `.ui5/build-manifest.json`).
-//   3. Independent repacking of the unpacked tarball (no `tsconfig.json` or git).
+//   3. Independent repacking of the unpacked tarball (no `tsconfig.json` or git)
+//      with byte-for-byte SHA-256 content comparison.
 //   4. Isolated `npm install` of the tarball into a temp directory outside the repo.
-//   5. Root `ui5.yaml` extension contract, `package.json` entry points / exports,
-//      and runtime ESM imports + `./package.json` subpath resolution.
-//   6. Portability and target resolution of every shipped `.d.ts.map` and `.js.map`
-//      inside the installed package.
-//   7. Isolated TypeScript consumer compilation (`NodeNext`, `bundler`, and CJS
-//      with `resolution-mode: "import"`).
+//   5. Root `ui5.yaml` parity, `dist/middleware.js` entry point, `package.json`
+//      entry points / exports, and runtime ESM + `./package.json` resolution.
+//   6. Trailing `//# sourceMappingURL=` directives and portable relative POSIX
+//      targets on every shipped `.d.ts.map` and `.js.map` inside the package.
+//   7. Isolated TypeScript consumer compilation (`NodeNext` with `skipLibCheck: false`,
+//      `Bundler`, and CJS with `resolution-mode: "import"`).
 //   8. Real TypeScript Language Server (`tsc --lsp -stdio`) Go to Definition from
 //      consumer use sites to exact original `src/*.ts` files and declaration lines.
 //   9. Negative control: deliberately corrupting a `.d.ts.map` path (`../../src/...`)
