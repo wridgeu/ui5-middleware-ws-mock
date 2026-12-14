@@ -50,3 +50,6 @@ jobs:
 
             - name: Pack check
               run: npm run pack:check
+
+            - name: Validate package & consumer navigation
+              run: npm run validate:package
