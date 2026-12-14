@@ -335,7 +335,11 @@ async function runLspDefinitions(tscExe, consumerDir, consumerFilePath, consumer
 					rejectReq(err);
 				},
 			});
-			send({ jsonrpc: "2.0", id, method, params });
+			const payload =
+				params === undefined
+					? { jsonrpc: "2.0", id, method }
+					: { jsonrpc: "2.0", id, method, params };
+			send(payload);
 		});
 	}
 
@@ -356,8 +360,15 @@ async function runLspDefinitions(tscExe, consumerDir, consumerFilePath, consumer
 			if (msg.method && msg.id !== undefined) {
 				send({ jsonrpc: "2.0", id: msg.id, result: null });
 			} else if (msg.id !== undefined && pending.has(msg.id)) {
-				pending.get(msg.id).resolve(msg);
+				const waiter = pending.get(msg.id);
 				pending.delete(msg.id);
+				if (msg.error) {
+					waiter.reject(
+						new Error(`LSP error ${msg.error.code}: ${msg.error.message}\n${stderr}`),
+					);
+				} else {
+					waiter.resolve(msg);
+				}
 			}
 		}
 	});
@@ -414,11 +425,21 @@ async function runLspDefinitions(tscExe, consumerDir, consumerFilePath, consumer
 			results.push({ ...query, locs: mapped });
 		}
 
-		await request("shutdown", null);
-		send({ jsonrpc: "2.0", method: "exit", params: null });
+		await request("shutdown");
+		send({ jsonrpc: "2.0", method: "exit" });
 		return results;
 	} finally {
-		proc.kill();
+		if (proc.exitCode === null) {
+			const exited = new Promise((resolveExit) => {
+				const t = setTimeout(resolveExit, 2_000);
+				proc.once("exit", () => {
+					clearTimeout(t);
+					resolveExit();
+				});
+			});
+			proc.kill();
+			await exited;
+		}
 	}
 }
 
@@ -467,8 +488,8 @@ async function main() {
 	const tmp = mkdtempSync(join(tmpdir(), "wsmock-pkg-"));
 
 	try {
-		// 1. Clean build via prepack + fresh npm pack
-		runNpm(["run", "clean"], { cwd: REPO_ROOT });
+		// 1. Clean dist + fresh npm pack via prepack (leave coverage/ intact)
+		rmSync(join(REPO_ROOT, "dist"), { recursive: true, force: true });
 		const staleMarker = join(REPO_ROOT, "dist", "stale-artifact.js");
 		mkdirSync(join(REPO_ROOT, "dist"), { recursive: true });
 		writeFileSync(staleMarker, "// should be deleted by clean build\n");

@@ -58,7 +58,7 @@
 		"pack:check": "npm pack --dry-run",
 		"commitlint": "commitlint --last",
 		"prepare": "node -e \"if (require('fs').existsSync('.git')) require('child_process').execFileSync('git', ['config', 'core.hooksPath', '.githooks'])\"",
-		"prepack": "node -e \"const fs=require('node:fs'),cp=require('node:child_process');if(fs.existsSync('tsconfig.json')){const npm=process.env.npm_execpath;if(npm&&/\\.[cm]?js$/i.test(npm))cp.execFileSync(process.execPath,[npm,'run','build'],{stdio:'inherit'});else cp.execFileSync(process.platform==='win32'?'npm.cmd':'npm',['run','build'],{stdio:'inherit',shell:process.platform==='win32'});}\"",
+		"prepack": "node -e \"const fs=require('node:fs'),cp=require('node:child_process');if(fs.existsSync('tsconfig.json')){const npm=process.env.npm_execpath;if(npm&&/\\.[cm]?js$/i.test(npm)&&fs.existsSync(npm))cp.execFileSync(process.execPath,[npm,'run','build'],{stdio:'inherit'});else cp.execFileSync(process.platform==='win32'?'npm.cmd':'npm',['run','build'],{stdio:'inherit',shell:process.platform==='win32'});}\"",
 		"prepublishOnly": "npm run check && npm run build && npm test"
 	},
 	"dependencies": {

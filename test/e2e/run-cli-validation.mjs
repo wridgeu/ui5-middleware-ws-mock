@@ -253,7 +253,13 @@ async function main() {
 			const discovered =
 				/Extensions\s*\(\d+\)/.test(tree.stdout) &&
 				/ui5-middleware-ws-mock\s*\([^)]*server-middleware\)/.test(tree.stdout);
-			check("ui5 tree extension discovery", discovered, "server-middleware extension found");
+			check(
+				"ui5 tree extension discovery",
+				discovered,
+				discovered
+					? "server-middleware extension found"
+					: `missing in ui5 tree output:\n${tree.stdout}`,
+			);
 		});
 
 		await attempt("ui5 build consumer coexistence", () => {

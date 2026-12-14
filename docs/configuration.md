@@ -55,7 +55,7 @@ Assume a project rooted at `<project>/` (the directory containing `ui5.yaml`):
 | `rootPath: /shared/wsmocks` + `handler: foo.ts`      | `/shared/wsmocks/foo.ts`                  | Shared mocks in a monorepo                 |
 
 > [!TIP]
-> **Keeping mock handlers out of `ui5 build` output:** `ui5-middleware-ws-mock` itself never enters your app's `ui5 build` output or HTTP runtime, but handler files stored inside `webapp/` are part of your application's source tree and will be copied by `ui5 build`. To keep them out of production builds, place your `wsmock/` folder outside `webapp/` (using `rootPath: "."` or `rootPath: "test/wsmock"`) or exclude them in `ui5.yaml` via `builder.resources.excludes` (e.g. `"/wsmock/**"`).
+> **Keeping mock handlers out of `ui5 build` output:** `ui5-middleware-ws-mock` itself never enters your app's `ui5 build` output or HTTP runtime, but handler files stored inside `webapp/` are part of your application's source tree and will be copied by `ui5 build`. To keep them out of production builds, place your `wsmock/` folder outside `webapp/` (using `rootPath: "."` or `rootPath: "test/wsmock"`) or exclude them in `ui5.yaml` via `builder.resources.excludes` (e.g. `"/resources/<namespace>/wsmock/**"`, or `"wsmock/**"` without a leading slash for `application` projects).
 
 On Windows, quote absolute paths or use forward slashes in YAML:
 
