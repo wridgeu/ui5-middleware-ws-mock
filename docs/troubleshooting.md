@@ -4,17 +4,6 @@
 
 Quick answers to common setup, routing, protocol, and TypeScript issues.
 
-- [A handler edit didn't take effect](#a-handler-edit-didnt-take-effect)
-- [WebSocket connect fails with `404 Not Found`](#websocket-connect-fails-with-404-not-found)
-- [Client disconnects with code `1011`](#client-disconnects-with-code-1011)
-- [A parametrized route never connects, or the wrong route answers](#a-parametrized-route-never-connects-or-the-wrong-route-answers)
-- [Client disconnects with code `1006`](#client-disconnects-with-code-1006)
-- [Handshake fails when the client offers a subprotocol](#handshake-fails-when-the-client-offers-a-subprotocol)
-- [Custom `pcp-*` header disappears in PCP mode](#custom-pcp--header-disappears-in-pcp-mode)
-- [`Could not find any build manifest in module ui5-middleware-ws-mock`](#could-not-find-any-build-manifest-in-module-ui5-middleware-ws-mock)
-- [`Types of parameters 'ctx' and 'ctx' are incompatible`](#types-of-parameters-ctx-and-ctx-are-incompatible)
-- [TypeScript can't find this package's types](#typescript-cant-find-this-packages-types)
-
 ---
 
 ## A handler edit didn't take effect

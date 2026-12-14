@@ -4,15 +4,6 @@
 
 This guide covers all `ui5.yaml` configuration options, handler path resolution (`rootPath`), and parametrized `mountPath` matching.
 
-- [Configuration options](#configuration-options)
-- [`rootPath` resolution matrix](#rootpath-resolution-matrix)
-- [Multiple routes](#multiple-routes)
-- [Parametrized mount paths](#parametrized-mount-paths)
-    - [Pattern syntax](#pattern-syntax)
-    - [Matching rules](#matching-rules)
-    - [Startup diagnostics](#startup-diagnostics)
-    - [Typing `ctx.params`](#typing-ctxparams)
-
 ---
 
 ## Configuration options

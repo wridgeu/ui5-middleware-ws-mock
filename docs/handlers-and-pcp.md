@@ -4,23 +4,6 @@
 
 This guide covers subprotocol negotiation, the standalone PCP v1.0 codec API, mode narrowing, backpressure, and common handler patterns (including SAP APC / AMC mocking).
 
-- [Wire layer: Plain WebSocket vs. SAP PCP v1.0](#wire-layer-plain-websocket-vs-sap-pcp-v10)
-    - [Subprotocol negotiation](#subprotocol-negotiation)
-    - [Outbound frames (`ctx.send`)](#outbound-frames-ctxsend)
-    - [Inbound frames (`onMessage`)](#inbound-frames-onmessage)
-    - [Standalone PCP codec API](#standalone-pcp-codec-api)
-- [Asserting a single mode](#asserting-a-single-mode)
-- [Callback lifecycle and concurrency](#callback-lifecycle-and-concurrency)
-- [Backpressure and payload limits](#backpressure-and-payload-limits)
-- [Handler recipes](#handler-recipes)
-    - [Named-message dispatch ("action routing")](#named-message-dispatch-action-routing)
-    - [Stateful per-connection handlers (`ctx.data` and `WeakMap`)](#stateful-per-connection-handlers-ctxdata-and-weakmap)
-    - [Shared state across connections (broadcast)](#shared-state-across-connections-broadcast)
-    - [Periodic push](#periodic-push)
-    - [Mocking SAP APC scenarios (stateful vs. stateless)](#mocking-sap-apc-scenarios-stateful-vs-stateless)
-    - [Simulating backend latency](#simulating-backend-latency)
-    - [Forcing disconnects for retry testing](#forcing-disconnects-for-retry-testing)
-
 ---
 
 ## Wire layer: Plain WebSocket vs. SAP PCP v1.0
