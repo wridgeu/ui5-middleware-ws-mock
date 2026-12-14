@@ -16,8 +16,6 @@ The middleware is transport-only beyond the wire layer: plain WebSocket frames p
 > [!NOTE]
 > Much of this repository was authored hands-off, through speech-to-text dictation paired with AI coding assistance, during post-surgery recovery with only one hand. That said, the majority of the implementation is grounded in pre-existing patterns from the UI5 ecosystem (notably Peter Muessig's work credited below) and conventional Node / WebSocket / PCP techniques that were ported, refactored, and hardened. It was partially "vibe-coded". There can be hallucinations missed during review or simple consumption-side bugs; no software is perfect. Feel free to open an issue or a PR and fix them directly.
 
-**Contents:** [Quick start](#quick-start) · [Features and non-goals](#features-and-non-goals) · [Configuration](#configuration) · [Handler API](#handler-api) · [Documentation](#documentation) · [Version compatibility](#version-compatibility) · [Contributing](#contributing)
-
 ---
 
 ## Quick start

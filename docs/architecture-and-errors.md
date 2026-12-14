@@ -4,15 +4,6 @@
 
 This guide documents every failure policy, how the middleware hooks `ui5 serve`'s HTTP server under the hood, coexistence guarantees, and known limitations.
 
-- [Error handling matrix](#error-handling-matrix)
-- [How it works under the hood](#how-it-works-under-the-hood)
-    - [The three phases of startup](#the-three-phases-of-startup)
-    - [Why the hook is necessary](#why-the-hook-is-necessary)
-    - [UI5 CLI extension packaging](#ui5-cli-extension-packaging)
-    - [Coexistence safety](#coexistence-safety)
-    - [Tradeoff vs. a standalone WebSocket server](#tradeoff-vs-a-standalone-websocket-server)
-- [Limitations](#limitations)
-
 ---
 
 ## Error handling matrix
