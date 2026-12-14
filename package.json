@@ -7,6 +7,8 @@
 		"mock",
 		"pcp",
 		"ui5",
+		"ui5-extension",
+		"ui5-middleware",
 		"websocket"
 	],
 	"homepage": "https://github.com/wridgeu/ui5-middleware-ws-mock#readme",
@@ -33,14 +35,15 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
-		}
+		},
+		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"access": "public"
 	},
 	"scripts": {
 		"clean": "rimraf --glob dist coverage *.tsbuildinfo",
-		"build": "tsc -p tsconfig.json",
+		"build": "rimraf dist && tsc -p tsconfig.json",
 		"fmt": "oxfmt --ignore-path .oxfmtignore .",
 		"fmt:check": "oxfmt --ignore-path .oxfmtignore --check .",
 		"lint": "oxlint --tsconfig tsconfig.json --import-plugin --deny-warnings",
@@ -51,9 +54,11 @@
 		"test:watch": "vitest",
 		"test:coverage": "vitest run --coverage",
 		"validate:cli": "node test/e2e/run-cli-validation.mjs",
+		"validate:package": "node test/e2e/validate-package.mjs",
 		"pack:check": "npm pack --dry-run",
 		"commitlint": "commitlint --last",
 		"prepare": "node -e \"if (require('fs').existsSync('.git')) require('child_process').execFileSync('git', ['config', 'core.hooksPath', '.githooks'])\"",
+		"prepack": "node -e \"const fs=require('node:fs'),cp=require('node:child_process');if(fs.existsSync('tsconfig.json')){const npm=process.env.npm_execpath;if(npm&&/\\.[cm]?js$/i.test(npm))cp.execFileSync(process.execPath,[npm,'run','build'],{stdio:'inherit'});else cp.execFileSync(process.platform==='win32'?'npm.cmd':'npm',['run','build'],{stdio:'inherit',shell:process.platform==='win32'});}\"",
 		"prepublishOnly": "npm run check && npm run build && npm test"
 	},
 	"dependencies": {

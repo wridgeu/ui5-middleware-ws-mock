@@ -11,6 +11,7 @@ Quick answers to common setup, routing, protocol, and TypeScript issues.
 - [Client disconnects with code `1006`](#client-disconnects-with-code-1006)
 - [Handshake fails when the client offers a subprotocol](#handshake-fails-when-the-client-offers-a-subprotocol)
 - [Custom `pcp-*` header disappears in PCP mode](#custom-pcp--header-disappears-in-pcp-mode)
+- [`Could not find any build manifest in module ui5-middleware-ws-mock`](#could-not-find-any-build-manifest-in-module-ui5-middleware-ws-mock)
 - [`Types of parameters 'ctx' and 'ctx' are incompatible`](#types-of-parameters-ctx-and-ctx-are-incompatible)
 - [TypeScript can't find this package's types](#typescript-cant-find-this-packages-types)
 
@@ -78,6 +79,14 @@ Only `v10.pcp.sap.com` is recognized. Any other offered subprotocol receives no 
 
 ---
 
+## `Could not find any build manifest in module ui5-middleware-ws-mock`
+
+This `verbose` log line from `@ui5/project` (`verb graph:Module`) is **normal and expected** when running `ui5 serve --verbose`, `ui5 build --verbose`, or `ui5 tree --verbose`.
+
+UI5 build manifests (`.ui5/build-manifest.json`) only apply to pre-built `kind: project` packages (`application`, `library`, `theme-library`). For every module in the dependency graph, `@ui5/project` checks for a build manifest first and then falls back to `ui5.yaml`, where it discovers `ui5-middleware-ws-mock` as a `kind: extension` / `type: server-middleware` package (confirmed by the following verbose line `Module ui5-middleware-ws-mock contains extension ui5-middleware-ws-mock`).
+
+---
+
 ## `Types of parameters 'ctx' and 'ctx' are incompatible`
 
 Writing `onConnect: (ctx: PcpWebSocketContext) => …` on a `WebSocketHandler` fails type-checking because function-property parameters are checked contravariantly under `strictFunctionTypes` — a callback that only accepts `PcpWebSocketContext` cannot satisfy a contract that may pass a `PlainWebSocketContext`.
@@ -88,7 +97,7 @@ Use an early-return guard (`if (ctx.mode !== "pcp") { ctx.close(1008, ...); retu
 
 ## TypeScript can't find this package's types
 
-This package is published **ESM-only** (`dist/index.d.ts` is exposed under `exports["."].types` / `default`, with no `require` condition or `.d.cts` shadow). In a CommonJS resolution context (`"module": "commonjs"` / `"node10"`, or `"node16"` / `"nodenext"` without `"type": "module"`), a plain `import type` will not resolve.
+This package is published **ESM-only** (`dist/index.d.ts` is exposed under `exports["."].types` / `default`, with no `require` condition or `.d.cts` shadow). In legacy CommonJS resolution contexts (`"module": "commonjs"` / `"moduleResolution": "node10"`, or older TypeScript versions under `"node16"` / `"nodenext"` without `"type": "module"`), a plain `import type` may fail to resolve.
 
 Three fixes:
 

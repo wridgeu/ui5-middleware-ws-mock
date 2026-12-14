@@ -43,7 +43,7 @@ server:
                     handler: wsmock/handlers/echo.ts
 ```
 
-The package's `kind: extension` definition is auto-discovered by `@ui5/server`. Relative `handler` paths resolve under your UI5 source folder (`webapp/` for applications, `src/` for libraries); set `configuration.rootPath` to override (see [Configuration & Routing](docs/configuration.md)).
+UI5 CLI auto-discovers the extension natively from the installed package-root `ui5.yaml` (`kind: extension`, `type: server-middleware`, `middleware.path: dist/middleware.js`) — no UI5 library `.ui5/build-manifest.json` or manifest rewriting applies to server-middleware extensions (see [UI5 CLI extension packaging](docs/architecture-and-errors.md#ui5-cli-extension-packaging)). Relative `handler` paths resolve under your UI5 source folder (`webapp/` for applications, `src/` for libraries); set `configuration.rootPath` to override (see [Configuration & Routing](docs/configuration.md)).
 
 ### 3. Write a handler
 
@@ -203,6 +203,7 @@ Issues and pull requests are welcome — bug reports, feature ideas, design ques
 
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (enforced via `commitlint`).
 - Run `npm run check` (formatting, linting, type-checks) and `npm test` (Vitest unit + type-level tests in `test/*.test-d.ts`) before opening a PR.
+- Run `npm run validate:package` to verify clean build, tarball contents, independent repacking, isolated TypeScript consumer compilation, and LSP Go to Definition to original `src/*.ts` sources.
 - Run `npm run validate:cli` to verify against a real `ui5 serve` instance (see [`test/e2e/README.md`](test/e2e/README.md)).
 
 ## Related

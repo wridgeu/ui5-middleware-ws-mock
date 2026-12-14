@@ -17,7 +17,7 @@
 //   KEEP_TMP=1       leave the temp app in place for inspection
 
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,32 +30,56 @@ const CLI_VERSION = process.env.UI5_CLI_VERSION ?? "latest";
 const KEEP_TMP = process.env.KEEP_TMP === "1";
 const READY_TIMEOUT_MS = 90_000;
 const IS_WINDOWS = process.platform === "win32";
-// On Windows npm is a `.cmd` shim, which Node 20.12+ refuses to spawn without a
-// shell. All args here are internal (fixed flags + a temp tarball path), so the
-// DEP0190 shell-escaping caveat does not apply.
-const NPM = "npm";
+function resolveNpmJsCli() {
+	const fromEnv = process.env.npm_execpath;
+	if (fromEnv && /\.[cm]?js$/i.test(fromEnv) && existsSync(fromEnv)) return fromEnv;
+	const bundled = join(dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
+	return existsSync(bundled) ? bundled : null;
+}
 
-function run(cmd, args, opts = {}) {
-	const res = spawnSync(cmd, args, { stdio: "inherit", shell: IS_WINDOWS, ...opts });
+function runNpm(args, opts = {}) {
+	const npmCli = resolveNpmJsCli();
+	const res = npmCli
+		? spawnSync(process.execPath, [npmCli, ...args], { stdio: "inherit", ...opts })
+		: spawnSync(IS_WINDOWS ? "npm.cmd" : "npm", args, {
+				stdio: "inherit",
+				shell: IS_WINDOWS,
+				...opts,
+			});
 	if (res.status !== 0) {
-		throw new Error(`${cmd} ${args.join(" ")} exited with ${res.status ?? res.signal}`);
+		throw new Error(`npm ${args.join(" ")} exited with ${res.status ?? res.signal}`);
 	}
 	return res;
 }
 
 // Pack the middleware from the repo root into `dir`, returning the tarball path.
 function packMiddleware(dir) {
-	const res = spawnSync(NPM, ["pack", "--pack-destination", dir, "--json"], {
-		cwd: REPO_ROOT,
-		shell: IS_WINDOWS,
-		encoding: "utf8",
-	});
+	const npmCli = resolveNpmJsCli();
+	const args = ["pack", "--pack-destination", dir, "--json"];
+	const res = npmCli
+		? spawnSync(process.execPath, [npmCli, ...args], { cwd: REPO_ROOT, encoding: "utf8" })
+		: spawnSync(IS_WINDOWS ? "npm.cmd" : "npm", args, {
+				cwd: REPO_ROOT,
+				shell: IS_WINDOWS,
+				encoding: "utf8",
+			});
 	if (res.status !== 0) {
 		process.stderr.write(res.stderr ?? "");
 		throw new Error(`npm pack failed with ${res.status}`);
 	}
 	const filename = JSON.parse(res.stdout)[0].filename;
 	return join(dir, filename);
+}
+
+function runUi5(cwd, args) {
+	const ui5Bin = join(cwd, "node_modules", "@ui5", "cli", "bin", "ui5.cjs");
+	const res = spawnSync(process.execPath, [ui5Bin, ...args], { cwd, encoding: "utf8" });
+	if (res.status !== 0) {
+		throw new Error(
+			`ui5 ${args.join(" ")} exited with ${res.status ?? res.signal}\n${res.stdout}\n${res.stderr}`,
+		);
+	}
+	return res;
 }
 
 // Boot `ui5 serve` in `cwd`; resolve with { child, url } once it reports ready.
@@ -154,16 +178,33 @@ async function assertParams(wsBase) {
 	return check("params /ws/notify/:userId", msg === "subscribed:42", `msg=${msg}`);
 }
 
+async function assertHttpPassthrough(httpBase) {
+	const res = await fetch(`${httpBase}/index.html`, {
+		signal: AbortSignal.timeout(EVENT_TIMEOUT_MS),
+	});
+	const body = await res.text();
+	const ok = res.status === 200 && body.includes("ws-mock CLI validation fixture");
+	return check("http GET /index.html", ok, `status=${res.status}`);
+}
+
 async function assertPcp(wsBase) {
 	const ws = new WebSocket(`${wsBase}/ws/echo`, ["v10.pcp.sap.com"]);
 	const greeting = nextEvent(ws, "message");
 	await nextEvent(ws, "open");
 	const negotiated = ws.protocol;
 	const frame = String(await greeting);
+	ws.send("pcp-action:MESSAGE\npcp-body-type:text\n\nping");
+	const reply = String(await nextEvent(ws, "message"));
 	ws.close();
+	const expectedGreeting = "pcp-action:MESSAGE\npcp-body-type:text\n\nHELLO";
+	const expectedReply = "pcp-action:MESSAGE\npcp-body-type:text\n\necho:ping";
 	const ok =
-		negotiated === "v10.pcp.sap.com" && frame.includes("pcp-action") && frame.includes("HELLO");
-	return check("pcp negotiation", ok, `proto=${negotiated} frame=${JSON.stringify(frame)}`);
+		negotiated === "v10.pcp.sap.com" && frame === expectedGreeting && reply === expectedReply;
+	return check(
+		"pcp negotiation & echo",
+		ok,
+		`proto=${negotiated} greeting=${JSON.stringify(frame)} reply=${JSON.stringify(reply)}`,
+	);
 }
 
 const failures = [];
@@ -177,9 +218,7 @@ async function main() {
 	console.log(`[cli-validation] @ui5/cli version under test: ${CLI_VERSION}`);
 	console.log(`[cli-validation] node ${process.version}`);
 
-	// Build the current source so the pack ships fresh dist output.
-	run(NPM, ["run", "build"], { cwd: REPO_ROOT });
-
+	// Build and pack via prepack from the repo root.
 	const tmp = mkdtempSync(join(tmpdir(), "wsmock-cli-"));
 	const app = join(tmp, "app");
 	try {
@@ -192,8 +231,7 @@ async function main() {
 		// Save to devDependencies (not --no-save): UI5 tooling discovers a custom
 		// middleware extension from the project's declared dependencies, so a
 		// package present only in node_modules is reported as "not found".
-		run(
-			NPM,
+		runNpm(
 			[
 				"install",
 				"--save-dev",
@@ -210,13 +248,28 @@ async function main() {
 		).version;
 		console.log(`[cli-validation] resolved @ui5/cli to ${installed}`);
 
+		await attempt("ui5 tree extension discovery", () => {
+			const tree = runUi5(app, ["tree"]);
+			const discovered =
+				/Extensions\s*\(\d+\)/.test(tree.stdout) &&
+				/ui5-middleware-ws-mock\s*\([^)]*server-middleware\)/.test(tree.stdout);
+			check("ui5 tree extension discovery", discovered, "server-middleware extension found");
+		});
+
+		await attempt("ui5 build consumer coexistence", () => {
+			runUi5(app, ["build", "--dest", join(tmp, "dist-app")]);
+			check("ui5 build consumer coexistence", true, "consumer app built cleanly");
+		});
+
 		const { child, url } = await bootServer(app);
-		const wsBase = url.replace(/^http/, "ws").replace(/\/$/, "");
+		const httpBase = url.replace(/\/$/, "");
+		const wsBase = httpBase.replace(/^http/, "ws");
 		console.log(`[cli-validation] server ready at ${url}`);
 		try {
+			await attempt("http GET /index.html", () => assertHttpPassthrough(httpBase));
 			await attempt("plain /ws/echo", () => assertPlainEcho(wsBase));
 			await attempt("params /ws/notify/:userId", () => assertParams(wsBase));
-			await attempt("pcp negotiation", () => assertPcp(wsBase));
+			await attempt("pcp negotiation & echo", () => assertPcp(wsBase));
 		} finally {
 			stopServer(child);
 		}
