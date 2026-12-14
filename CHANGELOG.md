@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.3](https://github.com/wridgeu/ui5-middleware-ws-mock/compare/v0.7.2...v0.7.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **package:** harden npm packaging and add consumer validation ([#44](https://github.com/wridgeu/ui5-middleware-ws-mock/issues/44)) ([e14ebb9](https://github.com/wridgeu/ui5-middleware-ws-mock/commit/e14ebb91097dd544afb31350d5a291b6dbaf90c9))
+
 ## [0.7.2](https://github.com/wridgeu/ui5-middleware-ws-mock/compare/v0.7.1...v0.7.2) (2026-11-30)
 
 
