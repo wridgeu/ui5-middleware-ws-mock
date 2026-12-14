@@ -79,6 +79,14 @@
 		"typescript": "~7.0.2",
 		"vitest": "^5.1.1"
 	},
+	"peerDependencies": {
+		"@types/node": ">=24"
+	},
+	"peerDependenciesMeta": {
+		"@types/node": {
+			"optional": true
+		}
+	},
 	"engines": {
 		"node": ">=24"
 	}
