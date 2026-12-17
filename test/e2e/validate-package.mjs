@@ -26,7 +26,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
+import fs, {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -37,9 +37,10 @@ import {
 	statSync,
 	writeFileSync,
 } from "node:fs";
+import module from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import path, { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import url, { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..", "..");
@@ -265,7 +266,7 @@ function auditSourceMaps(installedPkgDir) {
 async function resolveTscExe() {
 	const modPath = join(REPO_ROOT, "node_modules", "typescript", "lib", "getExePath.js");
 	const { default: getExePath } = await import(pathToFileURL(modPath).href);
-	return getExePath();
+	return getExePath({ fs, module, path, url });
 }
 
 function findLineContaining(filePath, needle) {
