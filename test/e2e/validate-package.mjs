@@ -265,7 +265,12 @@ function auditSourceMaps(installedPkgDir) {
 async function resolveTscExe() {
 	const modPath = join(REPO_ROOT, "node_modules", "typescript", "lib", "getExePath.js");
 	const { default: getExePath } = await import(pathToFileURL(modPath).href);
-	return getExePath();
+	return getExePath({
+		fs: await import("node:fs"),
+		module: await import("node:module"),
+		path: await import("node:path"),
+		url: await import("node:url"),
+	});
 }
 
 function findLineContaining(filePath, needle) {
